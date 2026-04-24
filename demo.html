@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visionary-OS Demo</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <div class="header-inner">
+            <div></div>
+            <h1 class="header-title">Visionary-OS</h1>
+            <div class="live-status" aria-label="Live status">
+                <span class="live-dot" aria-hidden="true"></span>
+                <span>LIVE</span>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <div id="urgency-alert" class="alert-banner" hidden>
+            <p></p>
+        </div>
+
+        <div id="camera-container">
+            <img id="camera-feed" alt="Demo scene image">
+        </div>
+
+        <section id="narration-container">
+            <div id="narration-text" aria-live="polite">Choose a scenario to begin.</div>
+            <div id="loading" class="loading-indicator" hidden aria-label="Analyzing scene"></div>
+        </section>
+
+        <section id="history-container" aria-label="Narration history">
+            <div id="history-title">HISTORY</div>
+            <ul id="history-list"></ul>
+        </section>
+
+        <div class="scenario-grid" aria-label="Demo scenarios">
+            <button class="scenario-btn" data-scenario="indoor">Indoor Scene</button>
+            <button class="scenario-btn" data-scenario="street">Street Crossing</button>
+            <button class="scenario-btn" data-scenario="social">Social Meeting</button>
+        </div>
+    </main>
+
+    <script type="module">
+        import { tts } from './tts.js';
+
+        const imageEl = document.getElementById('camera-feed');
+        const narrationEl = document.getElementById('narration-text');
+        const historyList = document.getElementById('history-list');
+        const alertEl = document.getElementById('urgency-alert');
+        const alertText = alertEl.querySelector('p');
+        const buttons = Array.from(document.querySelectorAll('[data-scenario]'));
+
+        const scenarios = {
+            indoor: {
+                image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/Living_room_interior.jpg/640px-Living_room_interior.jpg',
+                narration: 'You are indoors in a quiet room. A table is in front of you with a few objects on it, and the space looks clear to walk through. No immediate hazards detected.',
+                urgent: false
+            },
+            street: {
+                image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/61/Pedestrian_crossing_in_London.jpg/640px-Pedestrian_crossing_in_London.jpg',
+                narration: 'You are at a street crossing. Vehicles may be nearby, and the curb is close in front of you. This situation is urgent—pause and listen carefully before moving.',
+                urgent: true
+            },
+            social: {
+                image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Business_meeting_in_progress.jpg/640px-Business_meeting_in_progress.jpg',
+                narration: 'You are in a social setting with people nearby. Someone appears to be facing you, likely listening or speaking. The environment seems calm and safe.',
+                urgent: false
+            }
+        };
+
+        const history = [];
+
+        function formatTime(date) {
+            return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        }
+
+        function renderHistory() {
+            historyList.innerHTML = '';
+            for (const item of history) {
+                const li = document.createElement('li');
+                li.className = 'history-item';
+
+                const time = document.createElement('div');
+                time.className = 'history-time';
+                time.textContent = item.time;
+
+                const text = document.createElement('div');
+                text.className = 'history-text';
+                text.textContent = item.text;
+
+                li.appendChild(time);
+                li.appendChild(text);
+                historyList.appendChild(li);
+            }
+        }
+
+        function pushHistory(text) {
+            history.unshift({ time: formatTime(new Date()), text });
+            while (history.length > 3) history.pop();
+            renderHistory();
+        }
+
+        function setNarration(text) {
+            narrationEl.classList.remove('narration-animate');
+            narrationEl.textContent = text;
+            void narrationEl.offsetWidth;
+            narrationEl.classList.add('narration-animate');
+        }
+
+        function setUrgency(isUrgent, message) {
+            if (isUrgent) {
+                document.body.classList.add('is-urgent');
+                alertEl.hidden = false;
+                alertText.textContent = message;
+            } else {
+                document.body.classList.remove('is-urgent');
+                alertEl.hidden = true;
+                alertText.textContent = '';
+            }
+        }
+
+        function activateScenario(key) {
+            const s = scenarios[key];
+            if (!s) return;
+
+            document.body.classList.add('is-live');
+            imageEl.src = s.image;
+            imageEl.onload = () => {};
+            imageEl.onerror = () => {
+                setNarration('Demo image failed to load. Use the narration and audio as the fallback.');
+            };
+
+            const spoken = s.urgent ? `WARNING: ${s.narration}` : s.narration;
+            setNarration(spoken);
+            pushHistory(spoken);
+
+            setUrgency(s.urgent, spoken);
+            if (s.urgent) {
+                tts.speakUrgent(spoken);
+            } else {
+                tts.speak(spoken);
+            }
+        }
+
+        buttons.forEach((btn) => {
+            btn.addEventListener('click', () => activateScenario(btn.dataset.scenario));
+        });
+    </script>
+</body>
+</html>

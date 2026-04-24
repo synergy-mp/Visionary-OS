@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visionary-OS</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <div class="header-inner">
+            <div></div>
+            <h1 class="header-title">Visionary-OS</h1>
+            <div class="live-status" aria-label="Live status">
+                <span class="live-dot" aria-hidden="true"></span>
+                <span>LIVE</span>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <div id="urgency-alert" class="alert-banner" hidden>
+            <p>URGENCY ALERT: Obstacle detected!</p>
+        </div>
+        <div id="offline-banner" class="offline-banner" hidden>
+            Offline mode — basic detection active
+        </div>
+
+        <div id="camera-container">
+            <video id="camera-feed" autoplay playsinline aria-label="Camera feed for object recognition"></video>
+        </div>
+
+        <section id="narration-container">
+            <div id="narration-text" aria-live="polite">
+                Waiting for system to start...
+            </div>
+            <div id="loading" class="loading-indicator" hidden aria-label="Analyzing scene"></div>
+        </section>
+
+        <section id="history-container" aria-label="Narration history">
+            <div id="history-title">HISTORY</div>
+            <ul id="history-list"></ul>
+        </section>
+
+        <div id="controls">
+            <button id="start-stop-btn" aria-label="Start or Stop Visionary-OS">Start</button>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            var startBtn = document.getElementById('start-stop-btn');
+            var narration = document.getElementById('narration-text');
+            if (!startBtn || !narration) return;
+
+            if (location.protocol === 'file:') {
+                startBtn.disabled = true;
+                narration.textContent = 'To use the camera and AI analysis, open this app from a local server (http://localhost:...). Do not open index.html directly from your file system.';
+            }
+        })();
+    </script>
+    <script type="module" src="app.js"></script>
+</body>
+</html>
